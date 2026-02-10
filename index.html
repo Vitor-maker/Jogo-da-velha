@@ -1,0 +1,818 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Jogo da Velha com IA Inteligente</title>
+    <style>
+        /* ========== ESTILOS GERAIS ========== */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        body {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            padding: 20px;
+        }
+
+        .container {
+            text-align: center;
+            background-color: rgba(255, 255, 255, 0.95);
+            border-radius: 20px;
+            padding: 30px;
+            box-shadow: 0 15px 35px rgba(0, 0, 0, 0.2);
+            max-width: 550px;
+            width: 100%;
+        }
+
+        h1 {
+            color: #333;
+            margin-bottom: 10px;
+            font-size: 2.5rem;
+        }
+
+        .subtitle {
+            color: #666;
+            margin-bottom: 20px;
+            font-size: 1.1rem;
+        }
+
+        /* ========== INDICADOR DE VEZ ========== */
+        .player-turn {
+            font-size: 1.3rem;
+            margin-bottom: 20px;
+            padding: 10px 20px;
+            border-radius: 50px;
+            display: inline-block;
+            font-weight: bold;
+        }
+
+        .player-x {
+            background-color: #ff6b6b;
+            color: white;
+        }
+
+        .player-o {
+            background-color: #4ecdc4;
+            color: white;
+        }
+
+        /* ========== MENSAGENS ========== */
+        .message {
+            font-size: 1.5rem;
+            font-weight: bold;
+            margin: 15px 0;
+            min-height: 40px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .message.win {
+            color: #27ae60;
+        }
+
+        .message.draw {
+            color: #f39c12;
+        }
+
+        /* ========== PLACAR ========== */
+        .score-board {
+            display: flex;
+            justify-content: space-around;
+            margin: 20px 0;
+            background-color: #f8f9fa;
+            padding: 15px;
+            border-radius: 10px;
+        }
+
+        .score {
+            text-align: center;
+        }
+
+        .score h3 {
+            color: #666;
+            font-size: 1rem;
+            margin-bottom: 5px;
+        }
+
+        .score-x h3 {
+            color: #ff6b6b;
+        }
+
+        .score-o h3 {
+            color: #4ecdc4;
+        }
+
+        .score-value {
+            font-size: 2rem;
+            font-weight: bold;
+        }
+
+        /* ========== TABULEIRO ========== */
+        .game-board {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            grid-gap: 10px;
+            margin: 0 auto 25px;
+            max-width: 300px;
+        }
+
+        .cell {
+            aspect-ratio: 1;
+            background-color: #f8f9fa;
+            border: none;
+            border-radius: 10px;
+            font-size: 3.5rem;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
+        }
+
+        .cell:hover {
+            background-color: #e9ecef;
+            transform: translateY(-2px);
+        }
+
+        .cell.x {
+            color: #ff6b6b;
+        }
+
+        .cell.o {
+            color: #4ecdc4;
+        }
+
+        .cell.winner {
+            background-color: #fff9c4;
+            animation: pulse 0.5s infinite alternate;
+        }
+
+        @keyframes pulse {
+            from { transform: scale(1); }
+            to { transform: scale(1.05); }
+        }
+
+        /* ========== SELETOR DE DIFICULDADE ========== */
+        .difficulty-selector {
+            margin: 20px 0;
+            padding: 15px;
+            background-color: #f8f9fa;
+            border-radius: 10px;
+            text-align: center;
+        }
+
+        .difficulty-selector h3 {
+            color: #333;
+            margin-bottom: 12px;
+            font-size: 1.1rem;
+        }
+
+        .difficulty-buttons {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 8px;
+        }
+
+        .difficulty-btn {
+            padding: 8px 15px;
+            font-size: 0.9rem;
+            border: 2px solid #ddd;
+            border-radius: 20px;
+            background-color: white;
+            color: #555;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-weight: bold;
+        }
+
+        .difficulty-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+        }
+
+        .difficulty-btn.active {
+            border-color: #667eea;
+            background-color: #667eea;
+            color: white;
+        }
+
+        /* Cores para cada dificuldade */
+        .difficulty-btn[data-difficulty="easy"] {
+            border-color: #4CAF50;
+            color: #4CAF50;
+        }
+        .difficulty-btn[data-difficulty="easy"].active {
+            background-color: #4CAF50;
+            color: white;
+        }
+
+        .difficulty-btn[data-difficulty="medium"] {
+            border-color: #FF9800;
+            color: #FF9800;
+        }
+        .difficulty-btn[data-difficulty="medium"].active {
+            background-color: #FF9800;
+            color: white;
+        }
+
+        .difficulty-btn[data-difficulty="hard"] {
+            border-color: #F44336;
+            color: #F44336;
+        }
+        .difficulty-btn[data-difficulty="hard"].active {
+            background-color: #F44336;
+            color: white;
+        }
+
+        .difficulty-btn[data-difficulty="expert"] {
+            border-color: #9C27B0;
+            color: #9C27B0;
+        }
+        .difficulty-btn[data-difficulty="expert"].active {
+            background-color: #9C27B0;
+            color: white;
+        }
+
+        .difficulty-btn[data-difficulty="impossible"] {
+            border-color: #000000;
+            color: #000000;
+        }
+        .difficulty-btn[data-difficulty="impossible"].active {
+            background-color: #000000;
+            color: white;
+        }
+
+        /* ========== CONTROLES ========== */
+        .controls {
+            display: flex;
+            justify-content: center;
+            gap: 15px;
+            margin-top: 20px;
+        }
+
+        button:not(.difficulty-btn) {
+            padding: 12px 25px;
+            font-size: 1rem;
+            border: none;
+            border-radius: 50px;
+            cursor: pointer;
+            font-weight: bold;
+            transition: all 0.3s ease;
+        }
+
+        #restart-btn {
+            background: linear-gradient(to right, #ff6b6b, #ff8e8e);
+            color: white;
+        }
+
+        #restart-btn:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 7px 20px rgba(255, 107, 107, 0.4);
+        }
+
+        #mode-btn {
+            background: linear-gradient(to right, #4ecdc4, #6ae2d9);
+            color: white;
+        }
+
+        #mode-btn:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 7px 20px rgba(78, 205, 196, 0.4);
+        }
+
+        /* ========== RODAPÉ ========== */
+        .footer {
+            margin-top: 25px;
+            color: #666;
+            font-size: 0.9rem;
+        }
+
+        /* ========== RESPONSIVO ========== */
+        @media (max-width: 500px) {
+            .container {
+                padding: 20px;
+            }
+            
+            h1 {
+                font-size: 2rem;
+            }
+            
+            .cell {
+                font-size: 2.5rem;
+            }
+            
+            .difficulty-buttons {
+                flex-direction: column;
+                align-items: center;
+            }
+            
+            .difficulty-btn {
+                width: 200px;
+            }
+            
+            .controls {
+                flex-direction: column;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🎮 Jogo da Velha com IA</h1>
+        <p class="subtitle">Escolha a dificuldade da IA e tente vencer!</p>
+        
+        <!-- Indica de quem é a vez -->
+        <div class="player-turn player-x" id="player-turn">
+            Vez do: ❌ Jogador X
+        </div>
+        
+        <!-- Mensagens de vitória/empate -->
+        <div class="message" id="message"></div>
+        
+        <!-- Placar -->
+        <div class="score-board">
+            <div class="score score-x">
+                <h3>Jogador X (❌)</h3>
+                <div class="score-value" id="score-x">0</div>
+            </div>
+            <div class="score">
+                <h3>Empates</h3>
+                <div class="score-value" id="score-draw">0</div>
+            </div>
+            <div class="score score-o">
+                <h3>Jogador O (⭕)</h3>
+                <div class="score-value" id="score-o">0</div>
+            </div>
+        </div>
+        
+        <!-- TABULEIRO (gerado por JavaScript) -->
+        <div class="game-board" id="game-board"></div>
+        
+        <!-- ========== NOVO: SELETOR DE DIFICULDADE ========== -->
+        <div class="difficulty-selector">
+            <h3>Nível da IA:</h3>
+            <div class="difficulty-buttons" id="difficulty-buttons">
+                <button class="difficulty-btn active" data-difficulty="easy">Fácil 😊</button>
+                <button class="difficulty-btn" data-difficulty="medium">Médio 🤔</button>
+                <button class="difficulty-btn" data-difficulty="hard">Difícil 😰</button>
+                <button class="difficulty-btn" data-difficulty="expert">Expert 🧠</button>
+                <button class="difficulty-btn" data-difficulty="impossible">Impossível 🤖</button>
+            </div>
+        </div>
+        
+        <!-- Botões de controle -->
+        <div class="controls">
+            <button id="restart-btn">🔄 Reiniciar Jogo</button>
+            <button id="mode-btn">🤖 Modo: 2 Jogadores</button>
+        </div>
+        
+        <div class="footer">
+            <p>Desenvolvido com HTML, CSS e JavaScript | Pressione R para reiniciar</p>
+        </div>
+    </div>
+
+    <script>
+        // ========== VARIÁVEIS DO JOGO ==========
+        let currentPlayer = 'X';          // X sempre começa
+        let gameBoard = ['', '', '', '', '', '', '', '', ''];  // Tabuleiro vazio
+        let gameActive = true;            // Controle se jogo está ativo
+        let scores = { X: 0, O: 0, draw: 0 }; // Pontuações
+        
+        // NOVO: Variáveis de dificuldade
+        let difficulty = 'hard';          // Dificuldade padrão: Difícil
+        let gameMode = 'two-players';     // Modo: 'two-players' ou 'vs-computer'
+        
+        // ========== ELEMENTOS DO DOM ==========
+        const playerTurnElement = document.getElementById('player-turn');
+        const messageElement = document.getElementById('message');
+        const scoreXElement = document.getElementById('score-x');
+        const scoreOElement = document.getElementById('score-o');
+        const scoreDrawElement = document.getElementById('score-draw');
+        const gameBoardElement = document.getElementById('game-board');
+        const restartButton = document.getElementById('restart-btn');
+        const modeButton = document.getElementById('mode-btn');
+        const difficultyButtons = document.getElementById('difficulty-buttons');
+        
+        // ========== COMBINAÇÕES VENCEDORAS ==========
+        const winningCombinations = [
+            [0, 1, 2], [3, 4, 5], [6, 7, 8], // Linhas
+            [0, 3, 6], [1, 4, 7], [2, 5, 8], // Colunas
+            [0, 4, 8], [2, 4, 6]             // Diagonais
+        ];
+        
+        // ========== FUNÇÕES BÁSICAS DO JOGO ==========
+        
+        // Função: Inicializa o tabuleiro
+        function initializeBoard() {
+            gameBoardElement.innerHTML = ''; // Limpa tabuleiro
+            
+            // Cria 9 células
+            for (let i = 0; i < 9; i++) {
+                const cell = document.createElement('div');
+                cell.classList.add('cell');
+                cell.dataset.index = i;
+                cell.addEventListener('click', () => handleCellClick(i));
+                gameBoardElement.appendChild(cell);
+            }
+            
+            updatePlayerTurn();
+            messageElement.textContent = '';
+            messageElement.classList.remove('win', 'draw');
+        }
+        
+        // Função: Atualiza indicador de vez
+        function updatePlayerTurn() {
+            playerTurnElement.textContent = `Vez do: ${currentPlayer === 'X' ? '❌ Jogador X' : '⭕ Jogador O'}`;
+            playerTurnElement.className = `player-turn ${currentPlayer === 'X' ? 'player-x' : 'player-o'}`;
+        }
+        
+        // Função: Processa clique em célula
+        function handleCellClick(index) {
+            if (!gameActive || gameBoard[index] !== '') return;
+            
+            makeMove(index, currentPlayer);
+            
+            if (checkGameOver()) return;
+            
+            currentPlayer = currentPlayer === 'X' ? 'O' : 'X';
+            updatePlayerTurn();
+            
+            // Se for modo vs computador e vez do computador
+            if (gameMode === 'vs-computer' && currentPlayer === 'O' && gameActive) {
+                setTimeout(makeComputerMove, 500);
+            }
+        }
+        
+        // Função: Faz jogada
+        function makeMove(index, player) {
+            gameBoard[index] = player;
+            const cell = document.querySelector(`.cell[data-index="${index}"]`);
+            cell.textContent = player;
+            cell.classList.add(player.toLowerCase());
+        }
+        
+        // ========== FUNÇÕES DA IA (TODOS OS NÍVEIS) ==========
+        
+        // Função principal da IA (ESCOLHE JOGADA BASEADO NA DIFICULDADE)
+        function makeComputerMove() {
+            if (!gameActive) return;
+            
+            // Encontra células vazias
+            let availableCells = [];
+            gameBoard.forEach((cell, index) => {
+                if (cell === '') availableCells.push(index);
+            });
+            
+            if (availableCells.length === 0) return;
+            
+            let moveIndex;
+            
+            // ===== NÍVEL 1: FÁCIL (Aleatório puro) =====
+            if (difficulty === 'easy') {
+                moveIndex = availableCells[Math.floor(Math.random() * availableCells.length)];
+            }
+            
+            // ===== NÍVEL 2: MÉDIO (50% inteligente, 50% aleatório) =====
+            else if (difficulty === 'medium') {
+                if (Math.random() > 0.5) {
+                    // Tenta ganhar, bloquear ou ir no centro
+                    const winning = findWinningMove('O');
+                    const blocking = findWinningMove('X');
+                    const center = gameBoard[4] === '' ? 4 : null;
+                    moveIndex = winning || blocking || center || findRandomMove();
+                } else {
+                    // Aleatório
+                    moveIndex = availableCells[Math.floor(Math.random() * availableCells.length)];
+                }
+            }
+            
+            // ===== NÍVEL 3: DIFÍCIL (Estratégia completa) =====
+            else if (difficulty === 'hard') {
+                // Ordem de prioridade: ganhar > bloquear > centro > cantos > aleatório
+                const winning = findWinningMove('O');
+                const blocking = findWinningMove('X');
+                const center = gameBoard[4] === '' ? 4 : null;
+                const corners = [0, 2, 6, 8].filter(idx => gameBoard[idx] === '');
+                
+                moveIndex = winning || blocking || center || 
+                           (corners.length > 0 ? corners[Math.floor(Math.random() * corners.length)] : null) || 
+                           findRandomMove();
+            }
+            
+            // ===== NÍVEL 4: EXPERT (Minimax básico) =====
+            else if (difficulty === 'expert') {
+                // Usa algoritmo minimax básico
+                moveIndex = findBestMoveMinimaxBasic();
+            }
+            
+            // ===== NÍVEL 5: IMPOSSÍVEL (Minimax perfeito) =====
+            else if (difficulty === 'impossible') {
+                // Usa algoritmo minimax completo (joga perfeitamente)
+                moveIndex = findBestMoveMinimax();
+            }
+            
+            // Fallback: se algo der errado, joga aleatório
+            if (moveIndex === undefined || moveIndex === null) {
+                moveIndex = findRandomMove();
+            }
+            
+            // Faz a jogada
+            makeMove(moveIndex, 'O');
+            
+            // Verifica se jogo acabou
+            if (checkGameOver()) return;
+            
+            // Passa a vez para o jogador
+            currentPlayer = 'X';
+            updatePlayerTurn();
+        }
+        
+        // ========== FUNÇÕES AUXILIARES DA IA ==========
+        
+        // Função: Encontra jogada vencedora para um jogador
+        function findWinningMove(player) {
+            for (let combination of winningCombinations) {
+                const [a, b, c] = combination;
+                if (gameBoard[a] === player && gameBoard[b] === player && gameBoard[c] === '') return c;
+                if (gameBoard[a] === player && gameBoard[c] === player && gameBoard[b] === '') return b;
+                if (gameBoard[b] === player && gameBoard[c] === player && gameBoard[a] === '') return a;
+            }
+            return null;
+        }
+        
+        // Função: Encontra jogada aleatória
+        function findRandomMove() {
+            const availableCells = gameBoard
+                .map((cell, index) => cell === '' ? index : null)
+                .filter(val => val !== null);
+            return availableCells[Math.floor(Math.random() * availableCells.length)];
+        }
+        
+        // ========== ALGORITMOS AVANÇADOS ==========
+        
+        // ALGORITMO 1: Minimax Básico (para nível Expert)
+        function findBestMoveMinimaxBasic() {
+            // Tenta ganhar ou bloquear primeiro
+            const winning = findWinningMove('O');
+            const blocking = findWinningMove('X');
+            if (winning !== null) return winning;
+            if (blocking !== null) return blocking;
+            
+            // Avalia cada movimento com pontuação
+            const scores = {};
+            
+            for (let i = 0; i < 9; i++) {
+                if (gameBoard[i] === '') {
+                    let score = 0;
+                    
+                    // Centro vale mais pontos
+                    if (i === 4) score += 3;
+                    
+                    // Cantos valem mais que bordas
+                    const corners = [0, 2, 6, 8];
+                    if (corners.includes(i)) score += 2;
+                    
+                    // Testa se movimento cria chance de vitória
+                    gameBoard[i] = 'O';
+                    if (findWinningMove('O')) score += 5;
+                    gameBoard[i] = '';
+                    
+                    // Testa se movimento bloqueia oponente
+                    gameBoard[i] = 'X';
+                    if (findWinningMove('X')) score += 4;
+                    gameBoard[i] = '';
+                    
+                    scores[i] = score;
+                }
+            }
+            
+            // Encontra movimento com maior pontuação
+            let bestScore = -Infinity;
+            let bestMove = null;
+            
+            for (const [move, score] of Object.entries(scores)) {
+                if (score > bestScore) {
+                    bestScore = score;
+                    bestMove = parseInt(move);
+                }
+            }
+            
+            return bestMove || findRandomMove();
+        }
+        
+        // ALGORITMO 2: Minimax Completo (para nível Impossível)
+        
+        // Função auxiliar: verifica vencedor em um tabuleiro
+        function checkWinner(board) {
+            for (let combo of winningCombinations) {
+                const [a, b, c] = combo;
+                if (board[a] && board[a] === board[b] && board[a] === board[c]) {
+                    return board[a];
+                }
+            }
+            return null;
+        }
+        
+        // Algoritmo minimax com poda alfa-beta
+        function minimax(board, depth, isMaximizing, alpha = -Infinity, beta = Infinity) {
+            const winner = checkWinner(board);
+            
+            // Se alguém ganhou, retorna pontuação
+            if (winner === 'O') return 10 - depth; // Computador ganha
+            if (winner === 'X') return depth - 10; // Humano ganha
+            if (!board.includes('')) return 0;     // Empate
+            
+            if (isMaximizing) { // Vez do computador
+                let bestScore = -Infinity;
+                
+                for (let i = 0; i < 9; i++) {
+                    if (board[i] === '') {
+                        board[i] = 'O';
+                        const score = minimax(board, depth + 1, false, alpha, beta);
+                        board[i] = '';
+                        
+                        bestScore = Math.max(bestScore, score);
+                        alpha = Math.max(alpha, score);
+                        if (beta <= alpha) break; // Poda alfa-beta
+                    }
+                }
+                return bestScore;
+            } else { // Vez do humano
+                let bestScore = Infinity;
+                
+                for (let i = 0; i < 9; i++) {
+                    if (board[i] === '') {
+                        board[i] = 'X';
+                        const score = minimax(board, depth + 1, true, alpha, beta);
+                        board[i] = '';
+                        
+                        bestScore = Math.min(bestScore, score);
+                        beta = Math.min(beta, score);
+                        if (beta <= alpha) break; // Poda alfa-beta
+                    }
+                }
+                return bestScore;
+            }
+        }
+        
+        // Função que usa minimax para encontrar melhor jogada
+        function findBestMoveMinimax() {
+            let bestScore = -Infinity;
+            let bestMove = null;
+            
+            // Testa cada movimento possível
+            for (let i = 0; i < 9; i++) {
+                if (gameBoard[i] === '') {
+                    gameBoard[i] = 'O';
+                    const score = minimax(gameBoard, 0, false);
+                    gameBoard[i] = '';
+                    
+                    if (score > bestScore) {
+                        bestScore = score;
+                        bestMove = i;
+                    }
+                }
+            }
+            
+            return bestMove;
+        }
+        
+        // ========== FUNÇÕES DO JOGO ==========
+        
+        // Função: Verifica se jogo acabou
+        function checkGameOver() {
+            // Verifica vitória
+            for (let combination of winningCombinations) {
+                const [a, b, c] = combination;
+                if (gameBoard[a] && gameBoard[a] === gameBoard[b] && gameBoard[a] === gameBoard[c]) {
+                    gameActive = false;
+                    highlightWinningCells(combination);
+                    
+                    // Atualiza placar
+                    scores[gameBoard[a]]++;
+                    updateScoreboard();
+                    
+                    // Mostra mensagem
+                    messageElement.textContent = `🎉 Jogador ${gameBoard[a]} venceu!`;
+                    messageElement.classList.add('win');
+                    
+                    return true;
+                }
+            }
+            
+            // Verifica empate
+            if (!gameBoard.includes('')) {
+                gameActive = false;
+                scores.draw++;
+                updateScoreboard();
+                
+                messageElement.textContent = '🤝 Empate! Ninguém venceu.';
+                messageElement.classList.add('draw');
+                
+                return true;
+            }
+            
+            return false;
+        }
+        
+        // Função: Destaca células vencedoras
+        function highlightWinningCells(combination) {
+            combination.forEach(index => {
+                const cell = document.querySelector(`.cell[data-index="${index}"]`);
+                cell.classList.add('winner');
+            });
+        }
+        
+        // Função: Atualiza placar
+        function updateScoreboard() {
+            scoreXElement.textContent = scores.X;
+            scoreOElement.textContent = scores.O;
+            scoreDrawElement.textContent = scores.draw;
+        }
+        
+        // Função: Reinicia jogo
+        function restartGame() {
+            gameBoard = ['', '', '', '', '', '', '', '', ''];
+            gameActive = true;
+            currentPlayer = 'X';
+            initializeBoard();
+        }
+        
+        // Função: Alterna modo de jogo
+        function toggleGameMode() {
+            if (gameMode === 'two-players') {
+                gameMode = 'vs-computer';
+                modeButton.textContent = '👤 Modo: vs Computador';
+            } else {
+                gameMode = 'two-players';
+                modeButton.textContent = '🤖 Modo: 2 Jogadores';
+            }
+            restartGame();
+        }
+        
+        // ========== NOVO: FUNÇÃO PARA MUDAR DIFICULDADE ==========
+        function changeDifficulty(selectedDifficulty) {
+            // Atualiza variável
+            difficulty = selectedDifficulty;
+            
+            // Remove classe 'active' de todos os botões
+            document.querySelectorAll('.difficulty-btn').forEach(btn => {
+                btn.classList.remove('active');
+            });
+            
+            // Adiciona classe 'active' ao botão clicado
+            event.target.classList.add('active');
+            
+            // Reinicia o jogo com nova dificuldade
+            restartGame();
+            
+            // Se for modo vs computador e computador começar
+            if (gameMode === 'vs-computer' && currentPlayer === 'O') {
+                setTimeout(makeComputerMove, 500);
+            }
+        }
+        
+        // ========== EVENT LISTENERS ==========
+        
+        // Botão reiniciar
+        restartButton.addEventListener('click', restartGame);
+        
+        // Botão modo de jogo
+        modeButton.addEventListener('click', toggleGameMode);
+        
+        // NOVO: Botões de dificuldade
+        difficultyButtons.addEventListener('click', (event) => {
+            if (event.target.classList.contains('difficulty-btn')) {
+                changeDifficulty(event.target.dataset.difficulty);
+            }
+        });
+        
+        // Atalhos de teclado
+        document.addEventListener('keydown', (event) => {
+            if (event.key === 'r' || event.key === 'R') {
+                restartGame();
+            }
+        });
+        
+        // ========== INICIALIZAÇÃO ==========
+        initializeBoard();     // Cria tabuleiro
+        updateScoreboard();    // Mostra placar
+        
+        // Configura botões de dificuldade
+        document.querySelector('.difficulty-btn[data-difficulty="hard"]').classList.add('active');
+        
+    </script>
+</body>
+</html>
